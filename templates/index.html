@@ -16,11 +16,20 @@
   <button data-move="right">➡️</button>
 
   <script>
-    for (const button of document.querySelectorAll("button")) {
-      button.onpointerdown = () => fetch("/" + button.dataset.move);
-      button.onpointerup = () => fetch("/stop");
-      button.onpointercancel = () => fetch("/stop");
+    let repeat;
+
+    function halt() {
+    clearInterval(repeat);
+    fetch("/stop");
     }
+
+    for (const button of document.querySelectorAll("button")) {
+    const go = () => fetch("/" + button.dataset.move);
+    button.onpointerdown = () => { clearInterval(repeat); go(); repeat = setInterval(go, 200); };
+    button.onpointerup = halt;
+    button.onpointercancel = halt;
+    }
+    
   </script>
 </body>
 </html>
