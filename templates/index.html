@@ -1,35 +1,94 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PIBOI</title>
   <style>
-    button { font-size: 40px; padding: 25px; margin: 5px;
+    body { font-family: sans-serif; text-align: center; }
+
+    /* 3 columns, like a game controller */
+    #pad { display: grid; grid-template-columns: repeat(3, 100px);
+           gap: 8px; justify-content: center; }
+    button { height: 100px; font-size: 40px; border-radius: 16px;
              touch-action: none; user-select: none; -webkit-user-select: none; }
+
+    /* where each button goes: row / column */
+    #up    { grid-area: 1 / 2; }
+    #left  { grid-area: 2 / 1; }
+    #right { grid-area: 2 / 3; }
+    #down  { grid-area: 3 / 2; }
   </style>
 </head>
 <body>
   <h1>PIBOI</h1>
 
-  <button data-move="forward">⬆️</button>
-  <button data-move="backward">⬇️</button>
-  <button data-move="left">⬅️</button>
-  <button data-move="right">➡️</button>
+  <div id="pad">
+    <button id="up" data-move="forward">⬆️</button>
+    <button id="left" data-move="left">⬅️</button>
+    <button id="right" data-move="right">➡️</button>
+    <button id="down" data-move="backward">⬇️</button>
+  </div>
+
+  <p>Car: <b id="direction">...</b></p>
+  <p>Pi temperature: <b id="temperature">...</b></p>
 
   <script>
     let repeat;
 
-    function halt() {
-    clearInterval(repeat);
-    fetch("/stop");
+    // start moving, and say "keep going" 5 times a second
+    function drive(move) {
+      clearInterval(repeat);
+      const go = () => fetch("/" + move);
+      go();
+      repeat = setInterval(go, 200);
     }
 
-    for (const button of document.querySelectorAll("button")) {
-    const go = () => fetch("/" + button.dataset.move);
-    button.onpointerdown = () => { clearInterval(repeat); go(); repeat = setInterval(go, 200); };
-    button.onpointerup = halt;
-    button.onpointercancel = halt;
+    function halt() {
+      clearInterval(repeat);
+      fetch("/stop");
     }
-    
+
+    // the buttons on the page
+    for (const button of document.querySelectorAll("button")) {
+      button.onpointerdown = () => drive(button.dataset.move);
+      button.onpointerup = halt;
+      button.onpointerleave = halt;
+      button.onpointercancel = halt;
+      button.oncontextmenu = (event) => event.preventDefault();
+    }
+
+    // the arrow keys on a computer
+    const keys = {
+      ArrowUp: "forward",
+      ArrowDown: "backward",
+      ArrowLeft: "left",
+      ArrowRight: "right",
+    };
+    document.onkeydown = (event) => {
+      if (keys[event.key]) {
+        event.preventDefault();
+        if (!event.repeat) drive(keys[event.key]);
+      }
+    };
+    document.onkeyup = (event) => {
+      if (keys[event.key]) halt();
+    };
+    window.onblur = halt;  // stop if you switch to another window
+
+    // ask the car how it is doing, twice a second
+    async function update() {
+      try {
+        const answer = await fetch("/status");
+        const data = await answer.json();
+        document.getElementById("direction").textContent = data.direction;
+        document.getElementById("temperature").textContent = data.temperature + " °C";
+      } catch {
+        document.getElementById("direction").textContent = "no connection";
+      }
+    }
+    update();
+    setInterval(update, 500);
   </script>
 </body>
 </html>
