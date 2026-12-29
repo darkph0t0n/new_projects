@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    button { font-size: 40px; padding: 25px; margin: 5px;
+             touch-action: none; user-select: none; -webkit-user-select: none; }
+  </style>
+</head>
+<body>
+  <h1>PIBOI</h1>
+
+  <button data-move="forward">⬆️</button>
+  <button data-move="backward">⬇️</button>
+  <button data-move="left">⬅️</button>
+  <button data-move="right">➡️</button>
+
+  <script>
+    for (const button of document.querySelectorAll("button")) {
+      button.onpointerdown = () => fetch("/" + button.dataset.move);
+      button.onpointerup = () => fetch("/stop");
+      button.onpointercancel = () => fetch("/stop");
+    }
+  </script>
+</body>
+</html>
